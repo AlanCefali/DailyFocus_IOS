@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<!-- Põe os lembretes no Calendário do iPhone. Quem abre é o botão "Pôr no Calendário" do aplicativo, que manda a lista depois do #.
+     Fica fora da pasta app/ de propósito: ver Calendario.endereco em app/js/calendario.js. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<title>DailyFocus</title>
+<link rel="icon" href="app/img/icone.svg">
+<link rel="stylesheet" href="app/css/app.css">
+<style>
+.por { padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(28px + var(--baixo)); display: flex; flex-direction: column; gap: 18px; }
+.por > * { flex: none; }
+.por .botao { height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; text-decoration: none; }
+.por .aviso-velhos { padding: 14px 16px; }
+.por .aviso-velhos p + p { margin-top: 6px; color: var(--tinta); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="app/js/lingua.js"></script>
+<script src="app/js/agenda.js"></script>
+<script src="app/js/calendario.js"></script>
+<script>
+'use strict';
+(() => {
+  let p = {};
+  try { p = JSON.parse(decodeURIComponent(location.hash.slice(1))) || {}; } catch (e) { /* sem lista: a página só explica como chegar */ }
+  Lingua.usar(Lingua.vale(p.l) ? p.l : 'pt');
+  document.documentElement.dataset.tema = p.n ? 'escuro' : 'claro';
+  document.querySelector('meta[name="theme-color"]').content = p.n ? '#13161b' : '#ffffff';
+
+  const el = (nome, classe, ...dentro) => { const e = document.createElement(nome); e.className = classe; e.append(...dentro); return e; };
+  const lista = Calendario.validos(p.a), velhos = Calendario.validos(p.x), partes = [el('h1', '', T('Lembretes'))];
+  if (!lista.length) partes.push(el('p', 'dica', T('Abra esta página pelo botão Pôr no Calendário, no DailyFocus.')));
+  else {
+    partes.push(el('div', 'cartao', ...lista.map((r) => el('div', 'linha', el('span', 'diz', el('b', '', r[0]), el('span', '', Calendario.quando(r)))))));
+    if (velhos.length) partes.push(el('div', 'cartao aviso-velhos', el('p', 'dica', T('Antes, apague os antigos no aplicativo Calendário:')), ...velhos.map((r) => el('p', 'dica', `${r[0]} (${Calendario.quando(r)})`))));
+    const botao = el('a', 'botao', T('Pôr no Calendário'));
+    botao.download = 'dailyfocus.ics';
+    botao.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(Calendario.arquivo(lista))}`;
+    partes.push(botao, el('p', 'dica', T('Toque no botão e confirme na janela que o iPhone abrir.')));
+    if (p.i) partes.push(el('p', 'dica', T('Se nada abrir, toque no ícone do Safari, no canto da tela, e tente de novo por lá.')));
+  }
+  document.getElementById('app').append(el('div', 'corpo por', ...partes));
+})();
+</script>
+</body>
+</html>
